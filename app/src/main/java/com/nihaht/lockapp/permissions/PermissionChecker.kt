@@ -116,6 +116,38 @@ object PermissionChecker {
     fun appDetailsIntent(context: Context) =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
+    // --- Filtro de contenido (DNS privado con filtro familiar) ---
+
+    /** Modo del DNS privado del sistema: "off", "opportunistic" o "hostname". */
+    fun privateDnsMode(context: Context): String =
+        Settings.Global.getString(context.contentResolver, "private_dns_mode") ?: "off"
+
+    /** Servidor de DNS privado configurado (cuando el modo es "hostname"), o null. */
+    fun privateDnsHostname(context: Context): String? =
+        Settings.Global.getString(context.contentResolver, "private_dns_specifier")?.takeIf { it.isNotBlank() }
+
+    /** true si hay un DNS privado conocido con filtro familiar/adulto activo. */
+    fun hasFamilyDns(context: Context): Boolean {
+        if (privateDnsMode(context) != "hostname") return false
+        val host = privateDnsHostname(context)?.lowercase() ?: return false
+        return FAMILY_DNS_HOSTS.any { host.contains(it) }
+    }
+
+    /** Hostnames de DNS familiares recomendados (DNS sobre TLS). */
+    val familyDnsOptions: List<Pair<String, String>> = listOf(
+        "Cloudflare (familias)" to "family.cloudflare-dns.com",
+        "CleanBrowsing (familiar)" to "family-filter-dns.cleanbrowsing.org",
+        "AdGuard (familiar)" to "family.adguard-dns.com",
+    )
+
+    private val FAMILY_DNS_HOSTS = listOf(
+        "family.cloudflare-dns.com",
+        "cleanbrowsing.org",
+        "family.adguard-dns.com",
+    )
+
+    fun privateDnsSettingsIntent(): Intent = Intent("android.settings.PRIVATE_DNS_SETTINGS")
+
     fun notificationSettingsIntent(context: Context) =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.nihaht.lockapp.appContainer
+import com.nihaht.lockapp.service.HabitBlock
 import com.nihaht.lockapp.ui.components.BiometricHelper
 import com.nihaht.lockapp.ui.theme.LockAppTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -73,8 +74,9 @@ class LockActivity : FragmentActivity() {
                 val entry by viewModel.entry.state.collectAsStateWithLifecycle()
 
                 // Lanza la huella automáticamente una vez por app, si está permitida.
-                LaunchedEffect(state.packageName, state.ready, state.biometricAvailable) {
-                    if (state.ready && state.biometricAvailable && entry.lockoutRemainingMs == 0L) {
+                val pauseActive = state.pauseEnabled && !state.pausePassed
+                LaunchedEffect(state.packageName, state.ready, state.biometricAvailable, pauseActive) {
+                    if (state.ready && state.biometricAvailable && !pauseActive && entry.lockoutRemainingMs == 0L) {
                         showBiometric()
                     }
                 }
@@ -84,6 +86,8 @@ class LockActivity : FragmentActivity() {
                     entry = entry,
                     controller = viewModel.entry,
                     onBiometric = ::showBiometric,
+                    onPauseContinue = viewModel::onPauseContinue,
+                    onGoHome = ::goHome,
                 )
             }
         }
@@ -101,7 +105,15 @@ class LockActivity : FragmentActivity() {
             finish()
             return false
         }
-        viewModel.load(packageName, intent.getBooleanExtra(EXTRA_USE_MASTER, false))
+        val block = intent.getStringExtra(EXTRA_BLOCK)?.let { name ->
+            HabitBlock.entries.firstOrNull { it.name == name }
+        }
+        viewModel.load(
+            packageName,
+            intent.getBooleanExtra(EXTRA_USE_MASTER, false),
+            intent.getBooleanExtra(EXTRA_PAUSE, false),
+            block,
+        )
         return true
     }
 
@@ -132,15 +144,27 @@ class LockActivity : FragmentActivity() {
     companion object {
         private const val EXTRA_PACKAGE = "com.nihaht.lockapp.extra.PACKAGE"
         private const val EXTRA_USE_MASTER = "com.nihaht.lockapp.extra.USE_MASTER"
+        private const val EXTRA_PAUSE = "com.nihaht.lockapp.extra.PAUSE"
+        private const val EXTRA_BLOCK = "com.nihaht.lockapp.extra.BLOCK"
 
-        fun intent(context: Context, packageName: String, useMaster: Boolean = false): Intent =
+        fun intent(
+            context: Context,
+            packageName: String,
+            useMaster: Boolean = false,
+            pauseAllowed: Boolean = false,
+        ): Intent =
             Intent(context, LockActivity::class.java)
                 .putExtra(EXTRA_PACKAGE, packageName)
                 .putExtra(EXTRA_USE_MASTER, useMaster)
+                .putExtra(EXTRA_PAUSE, pauseAllowed)
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_NO_ANIMATION or
                         Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
                 )
+
+        /** Pantalla de modo foco u horario nocturno: no se desbloquea con PIN. */
+        fun blockIntent(context: Context, packageName: String, block: HabitBlock): Intent =
+            intent(context, packageName).putExtra(EXTRA_BLOCK, block.name)
     }
 }

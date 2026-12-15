@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.nihaht.lockapp.launcher.AppIconOption
 import com.nihaht.lockapp.security.PinCredential
@@ -61,6 +62,27 @@ data class AppSettings(
     /** Pide el PIN maestro al abrir los Ajustes del sistema (protege la desinstalación). */
     val lockSystemSettings: Boolean = false,
     val iconOption: AppIconOption = AppIconOption.DEFAULT,
+    // --- Horario nocturno ---
+    val nightEnabled: Boolean = false,
+    /** Minutos desde medianoche (23:00 = 1380). La ventana puede cruzar la medianoche. */
+    val nightStartMin: Int = 23 * 60,
+    val nightEndMin: Int = 7 * 60,
+    val nightApps: Set<String> = emptySet(),
+    // --- Modo foco ---
+    val focusApps: Set<String> = emptySet(),
+    val focusDurationMin: Int = 60,
+    /** Fin del foco en hora del reloj (millis). 0 = foco inactivo. */
+    val focusEndAt: Long = 0L,
+    // --- Pantalla de pausa ---
+    val pauseEnabled: Boolean = false,
+    val pausePhrase: String = "Respira. ¿De verdad necesitas esto ahora?",
+    val pauseSeconds: Int = 30,
+    // --- Contador de racha ---
+    val challengeName: String = "Mi reto",
+    val streakCount: Int = 0,
+    val streakBest: Int = 0,
+    /** Último día marcado como cumplido (yyyy-MM-dd). */
+    val streakLastDate: String = "",
     val background: LockBackground = LockBackground.Gradient(0),
 ) {
     val hasMasterPin: Boolean get() = masterCredential != null
@@ -85,6 +107,20 @@ class SettingsRepository(context: Context) {
                 patternHaptics = p[PATTERN_HAPTICS] ?: true,
                 lockSystemSettings = p[LOCK_SYSTEM_SETTINGS] ?: false,
                 iconOption = AppIconOption.entries.firstOrNull { it.name == p[ICON_OPTION] } ?: AppIconOption.DEFAULT,
+                nightEnabled = p[NIGHT_ENABLED] ?: false,
+                nightStartMin = p[NIGHT_START] ?: (23 * 60),
+                nightEndMin = p[NIGHT_END] ?: (7 * 60),
+                nightApps = p[NIGHT_APPS] ?: emptySet(),
+                focusApps = p[FOCUS_APPS] ?: emptySet(),
+                focusDurationMin = p[FOCUS_DURATION] ?: 60,
+                focusEndAt = p[FOCUS_END_AT] ?: 0L,
+                pauseEnabled = p[PAUSE_ENABLED] ?: false,
+                pausePhrase = p[PAUSE_PHRASE] ?: "Respira. ¿De verdad necesitas esto ahora?",
+                pauseSeconds = p[PAUSE_SECONDS] ?: 30,
+                challengeName = p[CHALLENGE_NAME] ?: "Mi reto",
+                streakCount = p[STREAK_COUNT] ?: 0,
+                streakBest = p[STREAK_BEST] ?: 0,
+                streakLastDate = p[STREAK_LAST_DATE] ?: "",
                 background = when (p[BG_TYPE]) {
                     BG_SOLID -> LockBackground.Solid(p[BG_VALUE] ?: DEFAULT_SOLID)
                     BG_IMAGE -> LockBackground.Image(p[BG_VERSION] ?: 0L)
@@ -133,6 +169,25 @@ class SettingsRepository(context: Context) {
         store.edit { it[ICON_OPTION] = option.name }
     }
 
+    suspend fun setNightEnabled(enabled: Boolean) { store.edit { it[NIGHT_ENABLED] = enabled } }
+    suspend fun setNightWindow(startMin: Int, endMin: Int) {
+        store.edit { it[NIGHT_START] = startMin; it[NIGHT_END] = endMin }
+    }
+    suspend fun setNightApps(apps: Set<String>) { store.edit { it[NIGHT_APPS] = apps } }
+
+    suspend fun setFocusApps(apps: Set<String>) { store.edit { it[FOCUS_APPS] = apps } }
+    suspend fun setFocusDuration(minutes: Int) { store.edit { it[FOCUS_DURATION] = minutes } }
+    suspend fun setFocusEndAt(endAt: Long) { store.edit { it[FOCUS_END_AT] = endAt } }
+
+    suspend fun setPauseEnabled(enabled: Boolean) { store.edit { it[PAUSE_ENABLED] = enabled } }
+    suspend fun setPausePhrase(text: String) { store.edit { it[PAUSE_PHRASE] = text } }
+    suspend fun setPauseSeconds(seconds: Int) { store.edit { it[PAUSE_SECONDS] = seconds } }
+
+    suspend fun setChallengeName(name: String) { store.edit { it[CHALLENGE_NAME] = name } }
+    suspend fun setStreak(count: Int, best: Int, lastDate: String) {
+        store.edit { it[STREAK_COUNT] = count; it[STREAK_BEST] = best; it[STREAK_LAST_DATE] = lastDate }
+    }
+
     suspend fun setBackground(background: LockBackground) {
         store.edit { p ->
             when (background) {
@@ -162,6 +217,20 @@ class SettingsRepository(context: Context) {
         val PATTERN_HAPTICS = booleanPreferencesKey("pattern_haptics")
         val LOCK_SYSTEM_SETTINGS = booleanPreferencesKey("lock_system_settings")
         val ICON_OPTION = stringPreferencesKey("icon_option")
+        val NIGHT_ENABLED = booleanPreferencesKey("night_enabled")
+        val NIGHT_START = intPreferencesKey("night_start")
+        val NIGHT_END = intPreferencesKey("night_end")
+        val NIGHT_APPS = stringSetPreferencesKey("night_apps")
+        val FOCUS_APPS = stringSetPreferencesKey("focus_apps")
+        val FOCUS_DURATION = intPreferencesKey("focus_duration")
+        val FOCUS_END_AT = longPreferencesKey("focus_end_at")
+        val PAUSE_ENABLED = booleanPreferencesKey("pause_enabled")
+        val PAUSE_PHRASE = stringPreferencesKey("pause_phrase")
+        val PAUSE_SECONDS = intPreferencesKey("pause_seconds")
+        val CHALLENGE_NAME = stringPreferencesKey("challenge_name")
+        val STREAK_COUNT = intPreferencesKey("streak_count")
+        val STREAK_BEST = intPreferencesKey("streak_best")
+        val STREAK_LAST_DATE = stringPreferencesKey("streak_last_date")
         val DETECTION_MODE = stringPreferencesKey("detection_mode")
         val BG_TYPE = stringPreferencesKey("bg_type")
         val BG_VALUE = intPreferencesKey("bg_value")

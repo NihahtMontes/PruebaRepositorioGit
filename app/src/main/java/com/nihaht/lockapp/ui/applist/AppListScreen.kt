@@ -17,7 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PauseCircleFilled
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -59,6 +61,10 @@ fun AppListScreen(
     onOpenSettings: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenFocus: () -> Unit,
+    onOpenStreak: () -> Unit,
+    focusActive: Boolean,
+    focusRemainingMin: Int,
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -70,6 +76,12 @@ fun AppListScreen(
             TopAppBar(
                 title = { Text("LockApp") },
                 actions = {
+                    IconButton(onClick = onOpenStreak) {
+                        Icon(Icons.Filled.LocalFireDepartment, contentDescription = "Mi racha")
+                    }
+                    IconButton(onClick = onOpenFocus) {
+                        Icon(Icons.Filled.CenterFocusStrong, contentDescription = "Modo foco")
+                    }
                     IconButton(onClick = onOpenDiagnostics) {
                         Icon(Icons.Filled.HealthAndSafety, contentDescription = "Diagnóstico")
                     }
@@ -104,6 +116,13 @@ fun AppListScreen(
                     icon = Icons.Filled.Warning,
                     text = "LockApp se cerró por un error. Toca para ver el diagnóstico.",
                     onClick = onOpenDiagnostics,
+                )
+            }
+            if (focusActive) {
+                Banner(
+                    icon = Icons.Filled.CenterFocusStrong,
+                    text = "Modo foco activo: $focusRemainingMin min restantes. Toca para ver.",
+                    onClick = onOpenFocus,
                 )
             }
             if (paused) {

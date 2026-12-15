@@ -6,6 +6,19 @@ App Android para uso personal que bloquea las aplicaciones que elijas (WhatsApp,
 - Los PIN nunca se guardan en texto plano: solo un hash PBKDF2-HMAC-SHA256 con sal aleatoria.
 - Kotlin, Jetpack Compose, Material 3, DataStore. minSdk 26, targetSdk 34.
 
+## Novedades 1.4.0: hábitos
+
+Todo está en **Ajustes > Hábitos**. Foco y racha también tienen acceso directo en la barra superior de la lista de apps.
+
+- **Horario nocturno:** bloquea las apps que elijas (redes, YouTube, navegador…) dentro de una franja horaria editable (por defecto de 23:00 a 7:00; cruza la medianoche sin problema).
+- **Modo foco:** un botón inicia un bloque de concentración (60 min por defecto, editable de 5 a 180) en el que las apps de ocio que elijas quedan bloqueadas. Para terminarlo antes hay que esperar 10 minutos más: el botón *Terminar antes* no lo corta al instante, sino que deja 10 minutos de margen. Si queda menos, no cambia nada.
+- **Pantalla de pausa:** antes de pedir el PIN de una app bloqueada muestra tu frase (tu visión) y una cuenta atrás (30 s por defecto, de 0 a 120). Al terminar puedes *Continuar de todas formas* o *Mejor no, volver al inicio*.
+- **Contador de racha:** nombre editable del reto, días seguidos, mejor racha y botón **Hoy cumplí** (una vez al día; si pasa un día sin marcar, la racha vuelve a empezar).
+- **Filtro de contenido para adultos:** guía para activar el **DNS privado** de Android con un servidor con filtro familiar (Cloudflare Family, CleanBrowsing Family o AdGuard Family) y muestra si ya está activo. LockApp sigue **sin permiso de Internet**: el filtro lo aplica Android a todo el teléfono, también en las pestañas de incógnito. Ninguna app puede desactivar el modo incógnito de Chrome o Samsung Internet; para impedir que se quite el filtro, activa *Proteger Ajustes del sistema con PIN*.
+- **Nuevo icono:** una ilustración de un gatito que sujeta el candado con una pata y mete una llave con forma de corazón con la otra, con un ojo apretado y el otro entreabierto apuntando. Las capas van en PNG por densidad (`res/mipmap-*`), con versión monocroma para los iconos temáticos de Android 13. El original editable está en `design/icono-gatito.svg`.
+
+Durante el foco y el horario nocturno, las apps elegidas **no se abren ni con el PIN**: aparece una pantalla con el tiempo que falta (y tu frase, si tienes activada la pantalla de pausa) que solo deja volver al inicio. Si el horario empieza con la app ya abierta, LockApp la cierra en menos de un minuto.
+
 ## Novedades 1.3.0
 
 - **Patrón 3×3 invisible**: al crear un acceso (maestro o por app) puedes elegir **PIN** o **patrón**. El patrón no muestra el trazo ni ilumina los puntos mientras lo dibujas, para que nadie lo vea; solo vibra al tocar cada punto (se puede apagar en Ajustes). Se guarda como hash con sal, igual que el PIN.
@@ -44,18 +57,19 @@ app/src/main/java/com/nihaht/lockapp/
 ├── LockApp.kt, AppContainer.kt, MainActivity.kt
 ├── data/          DataStore (ajustes, apps bloqueadas, intentos), apps instaladas, imagen de fondo
 ├── security/      PinHasher, PinCredential, LockoutPolicy, PinVerifier, UnlockSessionManager, Authenticator
-├── service/       AppLockAccessibilityService, KeepAliveService, BootReceiver, ExcludedPackages
-├── lock/          LockActivity (pantalla que aparece sobre la app bloqueada)
-├── permissions/   PermissionChecker
+├── service/       AppLockAccessibilityService, KeepAliveService, BootReceiver, ExcludedPackages, LockEngine, HabitGate
+├── lock/          LockActivity (pantalla que aparece sobre la app bloqueada, con la pantalla de pausa)
+├── permissions/   PermissionChecker (incluye el estado del DNS privado)
 └── ui/            tema, teclado de PIN, lista de apps, editor por app, ajustes, fondo, asistente de permisos
-app/src/test/      pruebas unitarias del PIN, intentos fallidos y periodo de gracia
+    └── habits/    horario nocturno, modo foco, pantalla de pausa, filtro de contenido, racha
+app/src/test/      pruebas unitarias del PIN, intentos fallidos, periodo de gracia y franjas horarias
 ```
 
 ## Abrir el proyecto en Android Studio
 
-1. Instala [Android Studio](https://developer.android.com/studio) (Ladybug 2024.2 o más reciente).
+1. Instala [Android Studio](https://developer.android.com/studio) (Narwhal 3 Feature Drop 2025.1.3 o más reciente, compatible con AGP 8.13).
 2. **File > Open** y elige la carpeta de este repositorio.
-3. Espera a que termine la sincronización de Gradle. La primera vez descarga Gradle 8.11.1, el Android Gradle Plugin 8.7.3 y las librerías.
+3. Espera a que termine la sincronización de Gradle. La primera vez descarga Gradle 8.14.3, el Android Gradle Plugin 8.13.2 y las librerías.
 4. Si pide instalar el SDK de Android 35 (compileSdk), acepta.
 
 ## Compilar el APK de depuración
@@ -140,6 +154,12 @@ Ninguna de estas cosas se puede comprobar sin un dispositivo real:
 - [ ] **Reinicio del teléfono:** tras reiniciar y desbloquear, las apps deben seguir bloqueadas (puede tardar unos segundos en arrancar el servicio).
 - [ ] **Uso prolongado:** deja el teléfono varias horas y comprueba que sigue bloqueando (señal de que la batería no está matando el servicio).
 - [ ] **Fondo:** probar color, degradado y una foto vertical tomada con la cámara (debe verse con la orientación correcta).
+- [ ] **Horario nocturno:** pon una franja que empiece en 2 minutos, elige YouTube y comprueba que al llegar la hora aparece la pantalla de horario nocturno sin opción de PIN, que si ya estabas dentro te saca en menos de un minuto y que fuera de la franja abre normal.
+- [ ] **Modo foco:** inicia 5 minutos con una app de ocio elegida; debe quedar bloqueada, ni siquiera con el PIN. Pulsa *Terminar antes* y comprueba que el contador pasa a 10 minutos (no a cero).
+- [ ] **Pantalla de pausa:** actívala con tu frase y 30 s. Al abrir una app bloqueada debe verse la frase y la cuenta atrás antes del PIN; *Mejor no* debe llevar al inicio.
+- [ ] **Racha:** pulsa *Hoy cumplí*; debe sumar 1 y quedar desactivado hasta mañana.
+- [ ] **Filtro de contenido:** configura el DNS privado desde la pantalla del filtro, vuelve a LockApp y comprueba que aparece como activo; abre un sitio para adultos en Chrome (también en incógnito) y debe fallar.
+- [ ] **Icono:** comprueba el gatito en el inicio y, si usas iconos temáticos, su versión monocroma.
 
 ## Comportamientos que pueden variar en One UI
 
@@ -157,6 +177,6 @@ Ninguna de estas cosas se puede comprobar sin un dispositivo real:
 
 ## Mejoras futuras
 
-- **Protección contra desinstalación** con Device Admin (`DevicePolicyManager`) para impedir desinstalar LockApp sin el PIN maestro.
+- Historial de rachas y estadísticas de uso por semana.
 - Publicación en Google Play (requiere justificar el uso de la API de accesibilidad).
 - Copia de seguridad cifrada de la configuración.

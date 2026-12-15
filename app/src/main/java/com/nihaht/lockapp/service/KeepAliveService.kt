@@ -171,8 +171,15 @@ class KeepAliveService : Service() {
     private fun check() {
         try {
             val container = appContainer
-            val hasLockedApps = container.lockedAppsState.value?.isNotEmpty() ?: false
-            val paused = container.settingsState.value?.paused ?: false
+            // Si el horario nocturno o el foco empiezan con la app ya abierta, se bloquea aquí.
+            container.lockEngine.recheckHabits()
+            val settings = container.settingsState.value
+            val habitsOn = settings != null && (
+                (settings.nightEnabled && settings.nightApps.isNotEmpty()) ||
+                    (HabitGate.focusActive(settings.focusEndAt, System.currentTimeMillis()) && settings.focusApps.isNotEmpty())
+                )
+            val hasLockedApps = (container.lockedAppsState.value?.isNotEmpty() ?: false) || habitsOn
+            val paused = settings?.paused ?: false
             val problem = currentProblem(hasLockedApps, paused)
 
             Notifications.updateService(this, statusText())
@@ -220,10 +227,14 @@ class KeepAliveService : Service() {
 
     private fun statusText(): String {
         val container = appContainer
+        val settings = container.settingsState.value
         val count = container.lockedAppsState.value?.size ?: 0
+        val focusMin = settings?.let { HabitGate.focusRemainingMin(it.focusEndAt, System.currentTimeMillis()) } ?: 0
         return when {
-            container.settingsState.value?.paused == true -> "Bloqueos en pausa"
+            settings?.paused == true -> "Bloqueos en pausa"
             !PermissionChecker.isProtectionReady(this, currentMode()) -> "Protección desactivada: toca para revisarlo"
+            focusMin > 0 -> "Modo foco: quedan $focusMin min"
+            count == 0 && settings?.nightEnabled == true && settings.nightApps.isNotEmpty() -> "Horario nocturno activado"
             count == 0 -> "No hay apps bloqueadas"
             count == 1 -> "Protegiendo 1 app"
             else -> "Protegiendo $count apps"

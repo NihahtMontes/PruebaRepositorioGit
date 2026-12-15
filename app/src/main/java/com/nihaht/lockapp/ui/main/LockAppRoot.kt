@@ -43,6 +43,12 @@ import com.nihaht.lockapp.ui.permissions.PermissionsScreen
 import com.nihaht.lockapp.ui.settings.BackgroundScreen
 import com.nihaht.lockapp.ui.settings.ChangeMasterScreen
 import com.nihaht.lockapp.ui.settings.IconDisguiseScreen
+import com.nihaht.lockapp.ui.components.AppPickerScreen
+import com.nihaht.lockapp.ui.habits.ContentFilterScreen
+import com.nihaht.lockapp.ui.habits.FocusScreen
+import com.nihaht.lockapp.ui.habits.NightScheduleScreen
+import com.nihaht.lockapp.ui.habits.PauseSettingsScreen
+import com.nihaht.lockapp.ui.habits.StreakScreen
 import com.nihaht.lockapp.ui.settings.SettingsScreen
 
 private object Routes {
@@ -55,6 +61,13 @@ private object Routes {
     const val ONBOARDING = "onboarding"
     const val DIAGNOSTICS = "diagnostics"
     const val ICON = "icon"
+    const val NIGHT = "night"
+    const val NIGHT_APPS = "night_apps"
+    const val FOCUS = "focus"
+    const val FOCUS_APPS = "focus_apps"
+    const val PAUSE = "pause"
+    const val CONTENT_FILTER = "content_filter"
+    const val STREAK = "streak"
 
     fun app(packageName: String) = "app/${Uri.encode(packageName)}"
 }
@@ -184,6 +197,10 @@ private fun MainNavigation(
                 onOpenSettings = { entry.ifResumed { navController.navigate(Routes.SETTINGS) } },
                 onOpenPermissions = { entry.ifResumed { navController.navigate(Routes.PERMISSIONS) } },
                 onOpenDiagnostics = { entry.ifResumed { navController.navigate(Routes.DIAGNOSTICS) } },
+                onOpenFocus = { entry.ifResumed { navController.navigate(Routes.FOCUS) } },
+                onOpenStreak = { entry.ifResumed { navController.navigate(Routes.STREAK) } },
+                focusActive = settings.focusEndAt > System.currentTimeMillis(),
+                focusRemainingMin = com.nihaht.lockapp.service.HabitGate.focusRemainingMin(settings.focusEndAt, System.currentTimeMillis()),
             )
         }
         composable(
@@ -221,6 +238,11 @@ private fun MainNavigation(
                 onProtectRecentsChange = mainViewModel::setProtectRecents,
                 onOpenBackground = { entry.ifResumed { navController.navigate(Routes.BACKGROUND) } },
                 onOpenIcon = { entry.ifResumed { navController.navigate(Routes.ICON) } },
+                onOpenNight = { entry.ifResumed { navController.navigate(Routes.NIGHT) } },
+                onOpenFocus = { entry.ifResumed { navController.navigate(Routes.FOCUS) } },
+                onOpenPause = { entry.ifResumed { navController.navigate(Routes.PAUSE) } },
+                onOpenContentFilter = { entry.ifResumed { navController.navigate(Routes.CONTENT_FILTER) } },
+                onOpenStreak = { entry.ifResumed { navController.navigate(Routes.STREAK) } },
                 onOpenPermissions = { entry.ifResumed { navController.navigate(Routes.PERMISSIONS) } },
                 onOpenDiagnostics = { entry.ifResumed { navController.navigate(Routes.DIAGNOSTICS) } },
                 onLockNow = mainViewModel::lockNow,
@@ -253,6 +275,71 @@ private fun MainNavigation(
             IconDisguiseScreen(
                 current = settings.iconOption,
                 onChoose = mainViewModel::setIconOption,
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.NIGHT) { entry ->
+            NightScheduleScreen(
+                settings = settings,
+                onEnabledChange = mainViewModel::setNightEnabled,
+                onWindowChange = mainViewModel::setNightWindow,
+                onOpenApps = { entry.ifResumed { navController.navigate(Routes.NIGHT_APPS) } },
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.NIGHT_APPS) { entry ->
+            AppPickerScreen(
+                title = "Apps de noche",
+                selected = settings.nightApps,
+                onToggle = { pkg ->
+                    val cur = settings.nightApps
+                    mainViewModel.setNightApps(if (pkg in cur) cur - pkg else cur + pkg)
+                },
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.FOCUS) { entry ->
+            FocusScreen(
+                settings = settings,
+                onStart = mainViewModel::startFocus,
+                onRequestEnd = mainViewModel::requestEndFocus,
+                onDurationChange = mainViewModel::setFocusDuration,
+                onOpenApps = { entry.ifResumed { navController.navigate(Routes.FOCUS_APPS) } },
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.FOCUS_APPS) { entry ->
+            AppPickerScreen(
+                title = "Apps de ocio",
+                selected = settings.focusApps,
+                onToggle = { pkg ->
+                    val cur = settings.focusApps
+                    mainViewModel.setFocusApps(if (pkg in cur) cur - pkg else cur + pkg)
+                },
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.PAUSE) { entry ->
+            PauseSettingsScreen(
+                settings = settings,
+                onEnabledChange = mainViewModel::setPauseEnabled,
+                onPhraseChange = mainViewModel::setPausePhrase,
+                onSecondsChange = mainViewModel::setPauseSeconds,
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.CONTENT_FILTER) { entry ->
+            ContentFilterScreen(
+                onBeforeSystemScreen = mainViewModel::allowSystemSettingsTemporarily,
+                onBack = { entry.ifResumed { navController.popBackStack() } },
+            )
+        }
+        composable(Routes.STREAK) { entry ->
+            StreakScreen(
+                settings = settings,
+                todayDone = mainViewModel.isTodayDone(settings),
+                onChallengeNameChange = mainViewModel::setChallengeName,
+                onMarkDone = mainViewModel::markTodayDone,
                 onBack = { entry.ifResumed { navController.popBackStack() } },
             )
         }

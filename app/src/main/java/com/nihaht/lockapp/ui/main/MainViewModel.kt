@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import java.io.IOException
 
@@ -202,6 +203,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         container.settingsRepository.setIconOption(option)
         com.nihaht.lockapp.launcher.IconManager.apply(getApplication(), option)
     }
+
+    // --- Horario nocturno ---
+    fun setNightEnabled(enabled: Boolean) = update { container.settingsRepository.setNightEnabled(enabled) }
+    fun setNightWindow(startMin: Int, endMin: Int) = update { container.settingsRepository.setNightWindow(startMin, endMin) }
+    fun setNightApps(apps: Set<String>) = update { container.settingsRepository.setNightApps(apps) }
+
+    // --- Modo foco ---
+    fun setFocusApps(apps: Set<String>) = update { container.settingsRepository.setFocusApps(apps) }
+    fun setFocusDuration(minutes: Int) = update { container.settingsRepository.setFocusDuration(minutes.coerceIn(5, 480)) }
+
+    fun startFocus() = update {
+        val s = container.settingsRepository.settings.first()
+        val end = System.currentTimeMillis() + s.focusDurationMin.coerceIn(5, 480) * 60_000L
+        container.settingsRepository.setFocusEndAt(end)
+        container.sessions.lockAll()
+    }
+
+    /** Terminar el foco antes exige esperar 10 minutos: se recorta el fin a now+10min. */
+    fun requestEndFocus() = update {
+        val s = container.settingsRepository.settings.first()
+        val now = System.currentTimeMillis()
+        if (s.focusEndAt > now) {
+            val tenMin = now + 10 * 60_000L
+            if (s.focusEndAt > tenMin) container.settingsRepository.setFocusEndAt(tenMin)
+        }
+    }
+
+    // --- Pantalla de pausa ---
+    fun setPauseEnabled(enabled: Boolean) = update { container.settingsRepository.setPauseEnabled(enabled) }
+    fun setPausePhrase(text: String) = update { container.settingsRepository.setPausePhrase(text) }
+    fun setPauseSeconds(seconds: Int) = update { container.settingsRepository.setPauseSeconds(seconds.coerceIn(0, 300)) }
+
+    // --- Racha ---
+    fun setChallengeName(name: String) = update { container.settingsRepository.setChallengeName(name.take(60).ifBlank { "Mi reto" }) }
+
+    fun markTodayDone() = update {
+        val s = container.settingsRepository.settings.first()
+        val today = java.time.LocalDate.now()
+        val todayStr = today.toString()
+        if (s.streakLastDate == todayStr) return@update
+        val yesterday = today.minusDays(1).toString()
+        val newCount = if (s.streakLastDate == yesterday) s.streakCount + 1 else 1
+        val newBest = maxOf(s.streakBest, newCount)
+        container.settingsRepository.setStreak(newCount, newBest, todayStr)
+    }
+
+    /** true si la racha de hoy ya está marcada como cumplida. */
+    fun isTodayDone(settings: AppSettings): Boolean =
+        settings.streakLastDate == java.time.LocalDate.now().toString()
 
     fun setImageBackground(uri: Uri) {
         launchSafe(container.errors, "No se pudo cargar la imagen de fondo") {

@@ -21,6 +21,11 @@ import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -69,6 +74,11 @@ fun SettingsScreen(
     onProtectRecentsChange: (Boolean) -> Unit,
     onOpenBackground: () -> Unit,
     onOpenIcon: () -> Unit,
+    onOpenNight: () -> Unit,
+    onOpenFocus: () -> Unit,
+    onOpenPause: () -> Unit,
+    onOpenContentFilter: () -> Unit,
+    onOpenStreak: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onLockNow: () -> Unit,
@@ -186,6 +196,39 @@ fun SettingsScreen(
                 supportingContent = { Text("Olvida los desbloqueos cuando se apaga la pantalla") },
                 leadingContent = { Icon(Icons.Filled.ScreenLockPortrait, contentDescription = null) },
                 trailingContent = { Switch(checked = settings.relockOnScreenOff, onCheckedChange = onRelockChange) },
+            )
+
+            HorizontalDivider()
+            SectionTitle("Hábitos")
+            ListItem(
+                headlineContent = { Text("Horario nocturno") },
+                supportingContent = { Text("Bloquea apps en una franja de la noche") },
+                leadingContent = { Icon(Icons.Filled.Bedtime, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onOpenNight),
+            )
+            ListItem(
+                headlineContent = { Text("Modo foco") },
+                supportingContent = { Text("Bloques de concentración con cancelación lenta") },
+                leadingContent = { Icon(Icons.Filled.CenterFocusStrong, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onOpenFocus),
+            )
+            ListItem(
+                headlineContent = { Text("Pantalla de pausa") },
+                supportingContent = { Text("Tu frase y una espera antes de abrir una app") },
+                leadingContent = { Icon(Icons.Filled.SelfImprovement, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onOpenPause),
+            )
+            ListItem(
+                headlineContent = { Text("Filtro de contenido") },
+                supportingContent = { Text("Bloquea sitios para adultos con DNS familiar") },
+                leadingContent = { Icon(Icons.Filled.Shield, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onOpenContentFilter),
+            )
+            ListItem(
+                headlineContent = { Text("Mi racha") },
+                supportingContent = { Text("Días seguidos de tu reto personal") },
+                leadingContent = { Icon(Icons.Filled.LocalFireDepartment, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onOpenStreak),
             )
 
             HorizontalDivider()
